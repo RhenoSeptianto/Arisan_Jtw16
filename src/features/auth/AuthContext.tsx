@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   isSupabaseConfigured,
   MEMBER_SHARED_USERNAME,
@@ -15,6 +16,8 @@ import {
   usernameToInternalEmail,
 } from '@/lib/supabase';
 import type { AppRole, Profile } from '@/types/database';
+
+const STAFF_IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 menit auto-logout khusus Pengurus
 
 interface AuthContextValue {
   session: Session | null;
@@ -36,6 +39,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -152,9 +156,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
+    queryClient.clear();
     setSession(null);
     setProfile(null);
-  }, []);
+  }, [queryClient]);
+
+  // Auto-logout setelah 30 menit idle khusus Pengurus (ADMIN / BENDAHARA)
+  useEffect(() => {
+    const isStaffActive = profile?.role === 'ADMIN' || profile?.role === 'BENDAHARA';
+    if (!session || !isStaffActive) return;
+
+    let timerId = window.setTimeout(() => {
+      void signOut();
+    }, STAFF_IDLE_TIMEOUT_MS);
+
+    const resetTimer = () => {
+      window.clearTimeout(timerId);
+      timerId = window.setTimeout(() => {
+        void signOut();
+      }, STAFF_IDLE_TIMEOUT_MS);
+    };
+
+    const events: Array<keyof WindowEventMap> = ['mousedown', 'keydown', 'touchstart', 'scroll'];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+
+    return () => {
+      window.clearTimeout(timerId);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, [profile?.role, session, signOut]);
 
   const updatePassword = useCallback(async (newPassword: string) => {
     if (newPassword.length < 6) {
