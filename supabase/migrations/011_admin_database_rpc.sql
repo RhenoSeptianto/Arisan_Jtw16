@@ -1,7 +1,7 @@
 -- ============================================================================
 -- 011_admin_database_rpc.sql
--- Fitur Reset Database Aman khusus ADMIN (untuk bersihkan data testing dummy
--- sebelum mulai Putaran 2027 asli). Akun login Admin/Bendahara/Anggota TETAP AMAN.
+-- Fitur Reset Database Aman khusus ADMIN (compatible dengan Supabase pg_safeupdate).
+-- Akun login Admin, Bendahara, dan Kode Keluarga TETAP AMAN.
 -- ============================================================================
 
 CREATE OR REPLACE FUNCTION public.admin_reset_database(
@@ -29,21 +29,22 @@ BEGIN
   -- Nonaktifkan sementara trigger immutable hanya di dalam transaksi reset resmi Admin
   ALTER TABLE public.financial_ledger DISABLE TRIGGER prevent_ledger_update_delete;
 
-  DELETE FROM public.consumption_expenses;
-  DELETE FROM public.payouts;
-  DELETE FROM public.draw_winners;
-  DELETE FROM public.draw_candidates;
-  DELETE FROM public.draw_rounds;
-  DELETE FROM public.financial_ledger;
-  DELETE FROM public.savings_accounts;
-  DELETE FROM public.payments;
-  DELETE FROM public.contribution_schedules;
+  DELETE FROM public.consumption_expenses WHERE TRUE;
+  DELETE FROM public.payouts WHERE TRUE;
+  DELETE FROM public.draw_winners WHERE TRUE;
+  DELETE FROM public.draw_candidates WHERE TRUE;
+  DELETE FROM public.draw_rounds WHERE TRUE;
+  DELETE FROM public.financial_ledger WHERE TRUE;
+  DELETE FROM public.savings_accounts WHERE TRUE;
+  DELETE FROM public.payments WHERE TRUE;
+  DELETE FROM public.contribution_schedules WHERE TRUE;
 
   ALTER TABLE public.financial_ledger ENABLE TRIGGER prevent_ledger_update_delete;
 
   IF p_mode = 'TRANSACTIONS_ONLY' THEN
     UPDATE public.program_members
-    SET has_won = FALSE, won_period = NULL;
+    SET has_won = FALSE, won_period = NULL
+    WHERE TRUE;
 
     PERFORM public._write_audit_log(
       'DATABASE_RESET_TRANSACTIONS',
@@ -58,11 +59,12 @@ BEGIN
       'message', 'Seluruh transaksi, jadwal tagihan, undian, dan tabungan berhasil dibersihkan. Daftar anggota & akun tetap aman.'
     );
   ELSE
-    DELETE FROM public.program_members;
-    DELETE FROM public.members;
+    DELETE FROM public.program_members WHERE TRUE;
+    DELETE FROM public.members WHERE TRUE;
 
     UPDATE public.programs
-    SET status = 'DRAFT', start_date = DATE '2027-01-01', trip_target_month = DATE '2027-10-01';
+    SET status = 'DRAFT', start_date = DATE '2027-01-01', trip_target_month = DATE '2027-10-01'
+    WHERE TRUE;
 
     PERFORM public._write_audit_log(
       'DATABASE_FULL_RESET',
