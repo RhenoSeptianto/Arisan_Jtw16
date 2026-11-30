@@ -212,7 +212,7 @@ export function SavingsPage() {
             </div>
 
             {targetSimulation ? (
-              <div className="rounded-xl bg-white/10 px-4 py-3 text-right text-xs">
+              <div className="rounded-xl bg-white/10 px-4 py-3 text-left text-xs sm:text-right">
                 <p className="text-slate-300">Proyeksi Target Oktober (10x)</p>
                 <p className="mt-0.5 text-lg font-extrabold text-emerald-300 tabular-nums">
                   {formatIDR(targetSimulation.projectedSavingsAtTripTarget)}

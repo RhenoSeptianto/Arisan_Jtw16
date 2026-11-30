@@ -338,29 +338,38 @@ export function PaymentsPage() {
         </div>
       ) : null}
 
-      {/* Ringkasan Cepat Periode Dipilih */}
+      {/* Ringkasan Cepat Periode Dipilih (2+1 presisi di HP, 3 kolom di Desktop) */}
       {schedules.length > 0 ? (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
           <Card className="border-emerald-200/80 bg-emerald-50/40">
-            <CardContent className="p-4">
-              <p className="text-xs font-semibold text-emerald-800">Sudah Lunas</p>
-              <p className="mt-1 text-2xl font-extrabold text-emerald-700 tabular-nums">
-                {paidCount} <span className="text-sm font-semibold text-emerald-600">/ {schedules.length}</span>
+            <CardContent className="p-3.5 sm:p-4">
+              <p className="text-[11px] font-semibold text-emerald-800 sm:text-xs">Sudah Lunas</p>
+              <p className="mt-1 text-xl font-extrabold text-emerald-700 tabular-nums sm:text-2xl">
+                {paidCount}{' '}
+                <span className="text-xs font-semibold text-emerald-600 sm:text-sm">
+                  / {schedules.length}
+                </span>
               </p>
             </CardContent>
           </Card>
           <Card className="border-amber-200/80 bg-amber-50/40">
-            <CardContent className="p-4">
-              <p className="text-xs font-semibold text-amber-800">Belum Lunas</p>
-              <p className="mt-1 text-2xl font-extrabold text-amber-700 tabular-nums">
-                {schedules.length - paidCount} <span className="text-sm font-semibold text-amber-600">Orang</span>
+            <CardContent className="p-3.5 sm:p-4">
+              <p className="text-[11px] font-semibold text-amber-800 sm:text-xs">Belum Lunas</p>
+              <p className="mt-1 text-xl font-extrabold text-amber-700 tabular-nums sm:text-2xl">
+                {schedules.length - paidCount}{' '}
+                <span className="text-xs font-semibold text-amber-600 sm:text-sm">Orang</span>
               </p>
             </CardContent>
           </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs font-semibold text-slate-500">Dana Masuk Periode Ini</p>
-              <MoneyDisplay amount={totalCollectedPeriod} className="mt-1 block text-2xl" />
+          <Card className="col-span-2 sm:col-span-1">
+            <CardContent className="p-3.5 sm:p-4">
+              <p className="text-[11px] font-semibold text-slate-500 sm:text-xs">
+                Dana Masuk Periode Ini
+              </p>
+              <MoneyDisplay
+                amount={totalCollectedPeriod}
+                className="mt-1 block text-xl sm:text-2xl"
+              />
             </CardContent>
           </Card>
         </div>
@@ -374,7 +383,7 @@ export function PaymentsPage() {
               Rekap Penerimaan per Bendahara (Total Putaran Ini)
             </h3>
           </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <CardContent className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
             {treasurerSummary.map((row, idx) => (
               <div
                 key={`${row.treasurer_id}-${row.payment_method}-${idx}`}

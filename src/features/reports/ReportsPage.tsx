@@ -199,12 +199,12 @@ export function ReportsPage() {
             Rekap keuangan keluarga — siap unduh Excel (CSV) atau cetak PDF.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center">
           {programs.length > 1 ? (
             <select
               value={selectedProgramId}
               onChange={(e) => setSelectedProgramId(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-navy-950 outline-none"
+              className="col-span-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-navy-950 outline-none sm:col-span-1"
             >
               {programs.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -214,37 +214,45 @@ export function ReportsPage() {
             </select>
           ) : null}
           {isStaff ? (
-            <Link to="/ledger">
-              <Button variant="secondary" size="sm" leftIcon={<BookOpen className="h-4 w-4" />}>
-                Koreksi &amp; Audit
+            <Link to="/ledger" className="sm:w-auto">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full justify-center px-2 sm:px-3"
+                leftIcon={<BookOpen className="h-3.5 w-3.5 shrink-0" />}
+              >
+                Audit
               </Button>
             </Link>
           ) : null}
           <Button
             variant="secondary"
             size="sm"
-            leftIcon={<Download className="h-4 w-4" />}
+            className="w-full justify-center px-2 sm:w-auto sm:px-3"
+            leftIcon={<Download className="h-3.5 w-3.5 shrink-0" />}
             onClick={handleExportCsv}
           >
-            Export CSV
+            CSV
           </Button>
           <Button
             variant="primary"
             size="sm"
-            leftIcon={<Printer className="h-4 w-4" />}
+            className="w-full justify-center px-2 sm:w-auto sm:px-3"
+            leftIcon={<Printer className="h-3.5 w-3.5 shrink-0" />}
             onClick={() => window.print()}
           >
-            Cetak / PDF
+            PDF
           </Button>
         </div>
       </div>
 
-      {/* Tab 8 Laporan */}
-      <div className="no-print flex flex-wrap gap-1.5">
+      {/* Tab 8 Laporan (Grid 2x4 presisi di HP, flex wrap di Desktop) */}
+      <div className="no-print grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-1.5">
         {REPORT_TABS.map((t) => (
           <Button
             key={t.id}
             size="sm"
+            className="w-full justify-start sm:w-auto sm:justify-center"
             variant={activeReport === t.id ? 'primary' : 'secondary'}
             onClick={() => setActiveReport(t.id)}
           >

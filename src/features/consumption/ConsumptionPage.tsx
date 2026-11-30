@@ -151,30 +151,35 @@ export function ConsumptionPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
         <Card>
-          <CardContent className="p-5">
-            <p className="text-xs font-semibold text-slate-500">Total Pemasukan Konsumsi</p>
-            <MoneyDisplay amount={Number(consumptionBucket.total_credit)} className="mt-1 block text-2xl" />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-xs font-semibold text-slate-500">Total Pengeluaran Konsumsi</p>
+          <CardContent className="p-3.5 sm:p-5">
+            <p className="text-[11px] font-semibold text-slate-500 sm:text-xs">Total Pemasukan</p>
             <MoneyDisplay
-              amount={Number(consumptionBucket.total_debit)}
-              tone="negative"
-              className="mt-1 block text-2xl"
+              amount={Number(consumptionBucket.total_credit)}
+              className="mt-1 block text-lg sm:text-2xl"
             />
           </CardContent>
         </Card>
-        <Card className="border-emerald-200 bg-emerald-50/40">
-          <CardContent className="p-5">
-            <p className="text-xs font-semibold text-emerald-800">Sisa Saldo Kas Konsumsi</p>
+        <Card>
+          <CardContent className="p-3.5 sm:p-5">
+            <p className="text-[11px] font-semibold text-slate-500 sm:text-xs">Total Pengeluaran</p>
+            <MoneyDisplay
+              amount={Number(consumptionBucket.total_debit)}
+              tone="negative"
+              className="mt-1 block text-lg sm:text-2xl"
+            />
+          </CardContent>
+        </Card>
+        <Card className="col-span-2 border-emerald-200 bg-emerald-50/40 sm:col-span-1">
+          <CardContent className="p-3.5 sm:p-5">
+            <p className="text-[11px] font-semibold text-emerald-800 sm:text-xs">
+              Sisa Saldo Kas Konsumsi
+            </p>
             <MoneyDisplay
               amount={Number(consumptionBucket.current_balance)}
               tone="positive"
-              className="mt-1 block text-2xl"
+              className="mt-1 block text-xl sm:text-2xl"
             />
           </CardContent>
         </Card>
