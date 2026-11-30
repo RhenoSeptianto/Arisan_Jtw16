@@ -13,6 +13,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Badge, Button, Card, CardContent, CardHeader, IntegerInput, MoneyDisplay, MoneyInput } from '@/components/ui';
 import { fetchMembers } from '@/features/members/membersApi';
 import { simulateArisanProgram } from '@/lib/arisanMath';
@@ -65,6 +66,7 @@ export function ProgramsPage() {
   const [simulatedMemberCount, setSimulatedMemberCount] = useState(24);
 
   const [selectedMemberToAdd, setSelectedMemberToAdd] = useState('');
+  const [slotToRemove, setSlotToRemove] = useState<{ id: string; label: string } | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
@@ -819,7 +821,9 @@ export function ProgramsPage() {
                       {!pm.has_won ? (
                         <button
                           type="button"
-                          onClick={() => removeSlotMutation.mutate(pm.id)}
+                          onClick={() =>
+                            setSlotToRemove({ id: pm.id, label: `#${pm.slot_number} ${pm.slot_label}` })
+                          }
                           className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                           title="Hapus peserta"
                         >
@@ -839,6 +843,22 @@ export function ProgramsPage() {
           </CardContent>
         </Card>
       ) : null}
+      <ConfirmDialog
+        open={Boolean(slotToRemove)}
+        title="Yakin Hapus Peserta Ini?"
+        description={`Peserta ${slotToRemove?.label} akan dikeluarkan dari putaran ini. Lanjutkan?`}
+        confirmLabel="Ya, Hapus"
+        variant="danger"
+        isLoading={removeSlotMutation.isPending}
+        onCancel={() => setSlotToRemove(null)}
+        onConfirm={() => {
+          if (slotToRemove) {
+            removeSlotMutation.mutate(slotToRemove.id, {
+              onSettled: () => setSlotToRemove(null),
+            });
+          }
+        }}
+      />
     </div>
   );
 }

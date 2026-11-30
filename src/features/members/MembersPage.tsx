@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Phone, Plus, Search, UserCheck, UserX, Users, X } from 'lucide-react';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Badge, Button, Card, CardContent, CardHeader, EmptyState } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import type { Member } from '@/types/database';
@@ -14,6 +15,7 @@ export function MembersPage() {
   const [showInactive, setShowInactive] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
+  const [toggleConfirmMember, setToggleConfirmMember] = useState<Member | null>(null);
 
   const [fullName, setFullName] = useState('');
   const [nickname, setNickname] = useState('');
@@ -220,12 +222,7 @@ export function MembersPage() {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() =>
-                                  toggleActiveMutation.mutate({
-                                    id: member.id,
-                                    nextActive: !member.is_active,
-                                  })
-                                }
+                                onClick={() => setToggleConfirmMember(member)}
                                 title={member.is_active ? 'Nonaktifkan anggota' : 'Aktifkan anggota'}
                               >
                                 {member.is_active ? (
@@ -278,12 +275,7 @@ export function MembersPage() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() =>
-                            toggleActiveMutation.mutate({
-                              id: member.id,
-                              nextActive: !member.is_active,
-                            })
-                          }
+                          onClick={() => setToggleConfirmMember(member)}
                         >
                           {member.is_active ? 'Nonaktifkan' : 'Aktifkan'}
                         </Button>
@@ -384,6 +376,31 @@ export function MembersPage() {
           </Card>
         </div>
       ) : null}
+      <ConfirmDialog
+        open={Boolean(toggleConfirmMember)}
+        title={
+          toggleConfirmMember?.is_active
+            ? 'Yakin Nonaktifkan Anggota Ini?'
+            : 'Aktifkan Kembali Anggota?'
+        }
+        description={
+          toggleConfirmMember?.is_active
+            ? `Anggota "${toggleConfirmMember.full_name}" akan ditandai nonaktif. Histori transaksi lama tetap tersimpan aman.`
+            : `Anggota "${toggleConfirmMember?.full_name}" akan diaktifkan kembali.`
+        }
+        confirmLabel={toggleConfirmMember?.is_active ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan'}
+        variant={toggleConfirmMember?.is_active ? 'danger' : 'primary'}
+        isLoading={toggleActiveMutation.isPending}
+        onCancel={() => setToggleConfirmMember(null)}
+        onConfirm={() => {
+          if (toggleConfirmMember) {
+            toggleActiveMutation.mutate(
+              { id: toggleConfirmMember.id, nextActive: !toggleConfirmMember.is_active },
+              { onSettled: () => setToggleConfirmMember(null) },
+            );
+          }
+        }}
+      />
     </div>
   );
 }

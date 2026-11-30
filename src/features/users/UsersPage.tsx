@@ -12,6 +12,7 @@ import {
   UserX,
   X,
 } from 'lucide-react';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Badge, Button, Card, CardContent, CardHeader } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import type { AppRole, Profile } from '@/types/database';
@@ -34,6 +35,7 @@ export function UsersPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Profile | null>(null);
   const [resetTarget, setResetTarget] = useState<Profile | null>(null);
+  const [toggleConfirmUser, setToggleConfirmUser] = useState<Profile | null>(null);
 
   // Create form
   const [newUsername, setNewUsername] = useState('');
@@ -300,7 +302,7 @@ export function UsersPage() {
                           size="sm"
                           variant="ghost"
                           title={u.is_active ? 'Nonaktifkan akun' : 'Aktifkan akun'}
-                          onClick={() => toggleActiveMutation.mutate(u)}
+                          onClick={() => setToggleConfirmUser(u)}
                         >
                           {u.is_active ? (
                             <UserX className="h-4 w-4 text-rose-500" />
@@ -544,6 +546,28 @@ export function UsersPage() {
           </Card>
         </div>
       ) : null}
+      <ConfirmDialog
+        open={Boolean(toggleConfirmUser)}
+        title={
+          toggleConfirmUser?.is_active ? 'Yakin Nonaktifkan Akun Ini?' : 'Aktifkan Kembali Akun?'
+        }
+        description={
+          toggleConfirmUser?.is_active
+            ? `Akun @${toggleConfirmUser.username} (${toggleConfirmUser.full_name}) tidak akan bisa login lagi sampai diaktifkan kembali.`
+            : `Akun @${toggleConfirmUser?.username} (${toggleConfirmUser?.full_name}) akan diaktifkan kembali dan dapat login.`
+        }
+        confirmLabel={toggleConfirmUser?.is_active ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan'}
+        variant={toggleConfirmUser?.is_active ? 'danger' : 'primary'}
+        isLoading={toggleActiveMutation.isPending}
+        onCancel={() => setToggleConfirmUser(null)}
+        onConfirm={() => {
+          if (toggleConfirmUser) {
+            toggleActiveMutation.mutate(toggleConfirmUser, {
+              onSettled: () => setToggleConfirmUser(null),
+            });
+          }
+        }}
+      />
     </div>
   );
 }
