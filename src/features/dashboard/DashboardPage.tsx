@@ -5,7 +5,9 @@ import {
   ArrowRight,
   Award,
   Building2,
+  Check,
   CheckCircle2,
+  Copy,
   CreditCard,
   Dices,
   Plane,
@@ -54,6 +56,7 @@ export function DashboardPage() {
 
   const [selectedProgramId, setSelectedProgramId] = useState('');
   const [selectedPersonalMemberId, setSelectedPersonalMemberId] = useState('');
+  const [copiedBankIdx, setCopiedBankIdx] = useState<number | null>(null);
 
   useEffect(() => {
     if (!selectedProgramId && programs.length > 0) {
@@ -593,9 +596,20 @@ export function DashboardPage() {
           </CardHeader>
           <CardContent className="space-y-2.5">
             {recentWinners.length === 0 ? (
-              <p className="py-6 text-center text-sm text-slate-500">
-                Belum ada pemenang pada putaran ini.
-              </p>
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 px-4 py-7 text-center">
+                <div className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+                  <Award className="h-5 w-5" />
+                </div>
+                <p className="text-sm font-bold text-navy-950">Belum Ada Pemenang</p>
+                <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
+                  Pengocokan dilakukan setelah seluruh anggota lunas 100% di periode berjalan.
+                </p>
+                <Link to="/draw" className="mt-3">
+                  <Button size="sm" variant="secondary" leftIcon={<Dices className="h-3.5 w-3.5" />}>
+                    Lihat Halaman Undian
+                  </Button>
+                </Link>
+              </div>
             ) : (
               recentWinners.map((w) => (
                 <div
@@ -622,23 +636,48 @@ export function DashboardPage() {
       {appSettings && Array.isArray(appSettings.bank_accounts) && appSettings.bank_accounts.length > 0 ? (
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-navy-700" />
-              <h3 className="text-sm font-bold text-navy-950">
-                Rekening Tujuan Transfer (Kirim Bukti ke Grup WA)
-              </h3>
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-navy-50 text-navy-700">
+                <Building2 className="h-4 w-4" />
+              </span>
+              <div>
+                <h3 className="text-sm font-bold text-navy-950">Rekening Transfer</h3>
+                <p className="text-[11px] text-slate-500">Kirim bukti transfer ke Grup WA</p>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {appSettings.bank_accounts.map((bank, idx) => (
-              <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                <p className="text-xs font-bold text-navy-700">{bank.bank_name}</p>
-                <p className="mt-0.5 font-mono text-base font-extrabold text-navy-950">
-                  {bank.account_number}
-                </p>
-                <p className="text-xs text-slate-600">a.n. {bank.account_holder}</p>
-              </div>
-            ))}
+            {appSettings.bank_accounts.map((bank, idx) => {
+              const isCopied = copiedBankIdx === idx;
+              return (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5"
+                >
+                  <div className="min-w-0">
+                    <span className="inline-block rounded-md bg-navy-50 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-navy-700">
+                      {bank.bank_name}
+                    </span>
+                    <p className="mt-1.5 font-mono text-base font-extrabold tracking-tight text-navy-950">
+                      {bank.account_number}
+                    </p>
+                    <p className="truncate text-xs text-slate-500">a.n. {bank.account_holder}</p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant={isCopied ? 'emerald' : 'secondary'}
+                    leftIcon={isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    onClick={() => {
+                      void navigator.clipboard.writeText(bank.account_number);
+                      setCopiedBankIdx(idx);
+                      window.setTimeout(() => setCopiedBankIdx(null), 2000);
+                    }}
+                  >
+                    {isCopied ? 'Tersalin' : 'Salin'}
+                  </Button>
+                </div>
+              );
+            })}
           </CardContent>
         </Card>
       ) : null}
