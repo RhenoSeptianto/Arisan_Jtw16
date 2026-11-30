@@ -349,64 +349,68 @@ export function DashboardPage() {
         netPayout={targetSim?.netPayoutPerWinner ?? 0}
       />
 
-      {/* KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* KPI Cards (Grid 2x2 presisi di HP, 4 kolom di Desktop) */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Card className="transition hover:-translate-y-0.5 hover:shadow-card-hover">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500">Peserta Arisan</span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-navy-50 text-navy-700">
-                <Users className="h-4 w-4" />
+          <CardContent className="p-3.5 sm:p-5">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="truncate text-[11px] font-semibold text-slate-500 sm:text-xs">
+                Peserta Arisan
+              </span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-navy-50 text-navy-700 sm:h-9 sm:w-9 sm:rounded-xl">
+                <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
-            <p className="mt-3 text-2xl font-extrabold text-navy-950 tabular-nums">
+            <p className="mt-2.5 text-lg font-extrabold text-navy-950 tabular-nums sm:mt-3 sm:text-2xl">
               {programMembers.length} Orang
             </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {programMembers.filter((m) => m.has_won).length} sudah dapat ·{' '}
+            <p className="mt-1 truncate text-[11px] text-slate-500 sm:text-xs">
+              {programMembers.filter((m) => m.has_won).length} menang ·{' '}
               {programMembers.filter((m) => !m.has_won).length} belum
             </p>
           </CardContent>
         </Card>
 
         <Card className="transition hover:-translate-y-0.5 hover:shadow-card-hover">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500">Saldo Kas Arisan</span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                <Wallet className="h-4 w-4" />
+          <CardContent className="p-3.5 sm:p-5">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="truncate text-[11px] font-semibold text-slate-500 sm:text-xs">
+                Kas Arisan
+              </span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700 sm:h-9 sm:w-9 sm:rounded-xl">
+                <Wallet className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
-            <MoneyDisplay amount={arisanBal} className="mt-3 block text-2xl" />
-            <p className="mt-1 text-xs text-slate-500">
-              Total masuk: {formatIDR(arisanTotalCollected)}
+            <MoneyDisplay amount={arisanBal} className="mt-2.5 block text-lg sm:mt-3 sm:text-2xl" />
+            <p className="mt-1 truncate text-[11px] text-slate-500 sm:text-xs">
+              Masuk: {formatIDR(arisanTotalCollected)}
             </p>
           </CardContent>
         </Card>
 
         <Card className="border-emerald-200/80 bg-emerald-50/40 transition hover:-translate-y-0.5 hover:shadow-card-hover">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-emerald-800">
-                {currentPeriodSummary ? `Lunas (${currentPeriodSummary.period_label})` : 'Status Bulan Ini'}
+          <CardContent className="p-3.5 sm:p-5">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="truncate text-[11px] font-semibold text-emerald-800 sm:text-xs">
+                {currentPeriodSummary ? currentPeriodSummary.period_label : 'Status Bulan Ini'}
               </span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                <CheckCircle2 className="h-4 w-4" />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 sm:h-9 sm:w-9 sm:rounded-xl">
+                <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
-            <p className="mt-3 text-2xl font-extrabold text-emerald-700 tabular-nums">
+            <p className="mt-2.5 text-lg font-extrabold text-emerald-700 tabular-nums sm:mt-3 sm:text-2xl">
               {currentPeriodSummary
                 ? `${currentPeriodSummary.paid_count} / ${currentPeriodSummary.total_members}`
                 : '0 / 0'}
             </p>
-            <p className="mt-1 text-xs text-emerald-700">
+            <p className="mt-1 truncate text-[11px] text-emerald-700 sm:text-xs">
               {currentPeriodSummary && currentPeriodSummary.unpaid_count === 0 ? (
                 <Link to="/draw" className="font-bold hover:underline">
-                  Lunas 100%! Siap diundi →
+                  Lunas 100%! Undi →
                 </Link>
               ) : (
                 <Link to="/payments" className="font-semibold hover:underline">
-                  {currentPeriodSummary?.unpaid_count ?? 0} orang belum lunas →
+                  {currentPeriodSummary?.unpaid_count ?? 0} belum lunas →
                 </Link>
               )}
             </p>
@@ -414,17 +418,22 @@ export function DashboardPage() {
         </Card>
 
         <Card className="transition hover:-translate-y-0.5 hover:shadow-card-hover">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500">Saldo Kas Konsumsi</span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                <Utensils className="h-4 w-4" />
+          <CardContent className="p-3.5 sm:p-5">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="truncate text-[11px] font-semibold text-slate-500 sm:text-xs">
+                Kas Konsumsi
+              </span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 sm:h-9 sm:w-9 sm:rounded-xl">
+                <Utensils className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
-            <MoneyDisplay amount={consumptionBal} className="mt-3 block text-2xl" />
-            <p className="mt-1 text-xs text-slate-500">
+            <MoneyDisplay
+              amount={consumptionBal}
+              className="mt-2.5 block text-lg sm:mt-3 sm:text-2xl"
+            />
+            <p className="mt-1 truncate text-[11px] text-slate-500 sm:text-xs">
               <Link to="/consumption" className="font-semibold text-navy-700 hover:underline">
-                Lihat rincian konsumsi →
+                Rincian →
               </Link>
             </p>
           </CardContent>
