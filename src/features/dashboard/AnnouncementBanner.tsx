@@ -156,43 +156,75 @@ export function AnnouncementBanner({
 
   return (
     <div
-      className={`flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 border-l-4 ${toneStyles.border} bg-white px-4 py-3 shadow-card transition-all`}
+      className={`rounded-2xl border border-slate-200/80 border-l-4 ${toneStyles.border} bg-white px-4 py-3.5 shadow-card transition-all`}
     >
-      <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
-        {toneStyles.icon}
-        <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
-          <span
-            className={`inline-flex w-fit shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${toneStyles.badge}`}
-          >
-            {current.tag}
-          </span>
-          <p className="text-xs font-medium text-navy-900 sm:text-sm">{current.text}</p>
-        </div>
-      </div>
+      {/* Baris Atas (Mobile: Badge kiri + Kontrol kanan sejajar presisi; Desktop: menyatu rapi) */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
+          <div className="flex items-center justify-between gap-2 sm:justify-start">
+            <div className="flex items-center gap-2">
+              {toneStyles.icon}
+              <span
+                className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${toneStyles.badge}`}
+              >
+                {current.tag}
+              </span>
+            </div>
 
-      {slides.length > 1 ? (
-        <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setIndex((prev) => (prev - 1 + slides.length) % slides.length)}
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-navy-900"
-            aria-label="Pengingat sebelumnya"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="min-w-[28px] text-center text-[11px] font-semibold text-slate-400 tabular-nums">
-            {index + 1}/{slides.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => setIndex((prev) => (prev + 1) % slides.length)}
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-navy-900"
-            aria-label="Pengingat berikutnya"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
+            {slides.length > 1 ? (
+              <div className="flex shrink-0 items-center gap-0.5 sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => setIndex((prev) => (prev - 1 + slides.length) % slides.length)}
+                  className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-navy-900"
+                  aria-label="Pengingat sebelumnya"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <span className="min-w-[26px] text-center text-[11px] font-bold text-slate-400 tabular-nums">
+                  {index + 1}/{slides.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIndex((prev) => (prev + 1) % slides.length)}
+                  className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-navy-900"
+                  aria-label="Pengingat berikutnya"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          <p className="text-[13px] font-medium leading-relaxed tracking-[-0.01em] text-navy-900 sm:text-sm">
+            {current.text}
+          </p>
         </div>
-      ) : null}
+
+        {slides.length > 1 ? (
+          <div className="hidden shrink-0 items-center gap-1 sm:flex">
+            <button
+              type="button"
+              onClick={() => setIndex((prev) => (prev - 1 + slides.length) % slides.length)}
+              className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-navy-900"
+              aria-label="Pengingat sebelumnya"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="min-w-[28px] text-center text-[11px] font-bold text-slate-400 tabular-nums">
+              {index + 1}/{slides.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => setIndex((prev) => (prev + 1) % slides.length)}
+              className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-navy-900"
+              aria-label="Pengingat berikutnya"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

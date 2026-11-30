@@ -286,28 +286,48 @@ export function DashboardPage() {
         </Card>
       ) : null}
 
-      {/* Tombol Aksi Cepat untuk Pengurus */}
+      {/* Tombol Aksi Cepat untuk Pengurus (Grid 2x2 presisi di HP, 1 baris di Desktop) */}
       {isStaff && !needsInitialSetup ? (
-        <div className="flex flex-wrap gap-2.5">
-          <Link to="/payments">
-            <Button variant="primary" size="md" leftIcon={<CreditCard className="h-4 w-4" />}>
-              Catat / Verifikasi Pembayaran
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
+          <Link to="/payments" className="sm:w-auto">
+            <Button
+              variant="primary"
+              size="md"
+              className="w-full justify-center"
+              leftIcon={<CreditCard className="h-4 w-4 shrink-0" />}
+            >
+              Catat Bayar
             </Button>
           </Link>
-          <Link to="/draw">
-            <Button variant="emerald" size="md" leftIcon={<Dices className="h-4 w-4" />}>
+          <Link to="/draw" className="sm:w-auto">
+            <Button
+              variant="emerald"
+              size="md"
+              className="w-full justify-center"
+              leftIcon={<Dices className="h-4 w-4 shrink-0" />}
+            >
               Undian Arisan
             </Button>
           </Link>
           {isAdmin ? (
             <>
-              <Link to="/members">
-                <Button variant="secondary" size="md" leftIcon={<UserPlus className="h-4 w-4" />}>
+              <Link to="/members" className="sm:w-auto">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  className="w-full justify-center"
+                  leftIcon={<UserPlus className="h-4 w-4 shrink-0" />}
+                >
                   Daftar Anggota
                 </Button>
               </Link>
-              <Link to="/programs">
-                <Button variant="secondary" size="md" leftIcon={<Sliders className="h-4 w-4" />}>
+              <Link to="/programs" className="sm:w-auto">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  className="w-full justify-center"
+                  leftIcon={<Sliders className="h-4 w-4 shrink-0" />}
+                >
                   Atur Arisan
                 </Button>
               </Link>
