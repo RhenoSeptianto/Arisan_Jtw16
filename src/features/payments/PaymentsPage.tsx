@@ -450,11 +450,11 @@ export function PaymentsPage() {
                 return (
                   <div
                     key={schedule.id}
-                    className="flex flex-col justify-between gap-3 px-5 py-4 transition hover:bg-slate-50/70 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-3 px-4 py-4 transition hover:bg-slate-50/70 sm:flex-row sm:items-center sm:px-5"
                   >
-                    <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
                       <div
-                        className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${
+                        className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums ${
                           isPaid
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-slate-100 text-navy-800'
@@ -462,24 +462,35 @@ export function PaymentsPage() {
                       >
                         #{schedule.program_members?.slot_number}
                       </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
                           <p className="truncate text-sm font-bold text-navy-950">
                             {schedule.program_members?.slot_label}
                           </p>
-                          <Badge variant={isPaid ? 'emerald' : 'amber'}>
-                            {isPaid ? 'LUNAS' : 'BELUM LUNAS'}
-                          </Badge>
-                          {verifiedPayment ? (
-                            <Badge variant={verifiedPayment.payment_method === 'CASH' ? 'neutral' : 'navy'}>
-                              {verifiedPayment.payment_method}
+                          {/* Badge rata kanan lurus di Smartphone */}
+                          <div className="flex shrink-0 items-center gap-1.5 sm:hidden">
+                            <Badge variant={isPaid ? 'emerald' : 'amber'}>
+                              {isPaid ? 'LUNAS' : 'BELUM'}
                             </Badge>
-                          ) : null}
+                            {verifiedPayment ? (
+                              <Badge
+                                variant={
+                                  verifiedPayment.payment_method === 'CASH' ? 'neutral' : 'navy'
+                                }
+                              >
+                                {verifiedPayment.payment_method}
+                              </Badge>
+                            ) : null}
+                          </div>
                         </div>
-                        <p className="mt-1 text-xs text-slate-500">
-                          Tagihan: <strong>{formatIDR(schedule.total_due)}</strong> (Arisan{' '}
-                          {formatIDR(schedule.arisan_due)} + Tabungan {formatIDR(schedule.savings_due)}{' '}
-                          + Konsumsi {formatIDR(schedule.consumption_due)})
+
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          Tagihan: <strong>{formatIDR(schedule.total_due)}</strong>{' '}
+                          <span className="hidden sm:inline">
+                            (Arisan {formatIDR(schedule.arisan_due)} + Tabungan{' '}
+                            {formatIDR(schedule.savings_due)} + Konsumsi{' '}
+                            {formatIDR(schedule.consumption_due)})
+                          </span>
                         </p>
                         {verifiedPayment ? (
                           <p className="mt-0.5 text-[11px] text-emerald-700">
@@ -496,7 +507,21 @@ export function PaymentsPage() {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    {/* Kolom Status & Tombol Aksi sejajar lurus di kanan pada Desktop */}
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                      <div className="hidden items-center gap-1.5 sm:flex">
+                        {verifiedPayment ? (
+                          <Badge
+                            variant={verifiedPayment.payment_method === 'CASH' ? 'neutral' : 'navy'}
+                          >
+                            {verifiedPayment.payment_method}
+                          </Badge>
+                        ) : null}
+                        <Badge variant={isPaid ? 'emerald' : 'amber'}>
+                          {isPaid ? 'LUNAS' : 'BELUM LUNAS'}
+                        </Badge>
+                      </div>
+
                       {verifiedPayment?.proof_path ? (
                         <Button
                           size="sm"
@@ -509,10 +534,11 @@ export function PaymentsPage() {
                       ) : null}
 
                       {!isPaid && isStaff ? (
-                        <>
+                        <div className="flex w-full gap-2 sm:w-auto">
                           <Button
                             size="sm"
                             variant="primary"
+                            className="flex-1 sm:flex-none"
                             leftIcon={<Upload className="h-3.5 w-3.5" />}
                             onClick={() => {
                               setTfModalTarget(schedule);
@@ -525,6 +551,7 @@ export function PaymentsPage() {
                           <Button
                             size="sm"
                             variant="emerald"
+                            className="flex-1 sm:flex-none"
                             leftIcon={<Banknote className="h-3.5 w-3.5" />}
                             isLoading={
                               verifyCashMutation.isPending &&
@@ -534,7 +561,7 @@ export function PaymentsPage() {
                           >
                             Terima Cash
                           </Button>
-                        </>
+                        </div>
                       ) : null}
                     </div>
                   </div>
