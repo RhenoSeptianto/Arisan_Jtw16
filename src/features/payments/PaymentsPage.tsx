@@ -490,7 +490,7 @@ export function PaymentsPage() {
               <EmptyState
                 icon={<CreditCard className="h-6 w-6" />}
                 title="Tidak ada tagihan"
-                description="Pastikan jadwal tagihan sudah di-generate di halaman Pengaturan Program."
+                description="Pastikan jadwal tagihan sudah dibuat di menu Atur Arisan."
               />
             </div>
           ) : (

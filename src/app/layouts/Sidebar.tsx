@@ -18,7 +18,7 @@ export function Sidebar({ role, collapsed, onToggleCollapse }: SidebarProps) {
   return (
     <aside
       className={cn(
-        'no-print hidden shrink-0 flex-col bg-navy-950 text-slate-200 transition-all duration-200 lg:flex',
+        'no-print sticky top-0 hidden h-screen shrink-0 flex-col bg-navy-950 text-slate-200 transition-all duration-200 lg:flex',
         collapsed ? 'w-[74px]' : 'w-64',
       )}
     >

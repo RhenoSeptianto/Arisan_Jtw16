@@ -261,7 +261,7 @@ export function SavingsPage() {
               <EmptyState
                 icon={<PiggyBank className="h-6 w-6" />}
                 title="Belum ada akun tabungan"
-                description="Generate jadwal tagihan di halaman Pengaturan Program untuk membuat akun tabungan bagi seluruh peserta."
+                description="Klik 'Buat Jadwal Tagihan' di menu Atur Arisan untuk membuat buku tabungan bagi seluruh peserta."
               />
             </div>
           ) : (

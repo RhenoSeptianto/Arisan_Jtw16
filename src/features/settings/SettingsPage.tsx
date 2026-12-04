@@ -380,43 +380,63 @@ export function SettingsPage() {
                     key={idx}
                     className="grid gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-4"
                   >
-                    <input
-                      type="text"
-                      value={bank.bank_name}
-                      onChange={(e) => updateBankRow(idx, 'bank_name', e.target.value)}
-                      placeholder="Bank (BCA/BRI/Mandiri)"
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-navy-600"
-                    />
-                    <input
-                      type="text"
-                      value={bank.account_number}
-                      onChange={(e) => updateBankRow(idx, 'account_number', e.target.value)}
-                      placeholder="Nomor Rekening"
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-navy-600"
-                    />
-                    <input
-                      type="text"
-                      value={bank.account_holder}
-                      onChange={(e) => updateBankRow(idx, 'account_holder', e.target.value)}
-                      placeholder="Atas Nama"
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-navy-600"
-                    />
-                    <div className="flex gap-1.5">
+                    <div>
+                      <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">
+                        Nama Bank
+                      </label>
                       <input
                         type="text"
-                        value={bank.notes ?? ''}
-                        onChange={(e) => updateBankRow(idx, 'notes', e.target.value)}
-                        placeholder="Catatan (opsional)"
-                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-navy-600"
+                        value={bank.bank_name}
+                        onChange={(e) => updateBankRow(idx, 'bank_name', e.target.value)}
+                        placeholder="BCA / BRI / Mandiri"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-navy-600"
                       />
-                      <button
-                        type="button"
-                        onClick={() => removeBankRow(idx)}
-                        className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
-                        title="Hapus rekening"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">
+                        No. Rekening
+                      </label>
+                      <input
+                        type="text"
+                        value={bank.account_number}
+                        onChange={(e) => updateBankRow(idx, 'account_number', e.target.value)}
+                        placeholder="Nomor Rekening"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-navy-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">
+                        Atas Nama
+                      </label>
+                      <input
+                        type="text"
+                        value={bank.account_holder}
+                        onChange={(e) => updateBankRow(idx, 'account_holder', e.target.value)}
+                        placeholder="Nama Pemilik Rekening"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-navy-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">
+                        Catatan
+                      </label>
+                      <div className="flex gap-1.5">
+                        <input
+                          type="text"
+                          value={bank.notes ?? ''}
+                          onChange={(e) => updateBankRow(idx, 'notes', e.target.value)}
+                          placeholder="Opsional"
+                          className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-navy-600"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeBankRow(idx)}
+                          className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
+                          title="Hapus rekening"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
