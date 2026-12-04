@@ -75,17 +75,33 @@ export async function recordPaymentAndVerifyRpc(input: {
   scheduleId: string;
   paymentMethod: PaymentMethod;
   idempotencyKey: string;
+  amount?: number;
   proofPath?: string | null;
   notes?: string;
-}): Promise<{ payment_id: string; amount_paid: number; idempotent_hit: boolean }> {
+}): Promise<{
+  payment_id: string;
+  amount_paid: number;
+  total_paid_so_far?: number;
+  remaining_due?: number;
+  is_fully_paid?: boolean;
+  idempotent_hit: boolean;
+}> {
   const { data, error } = await supabase.rpc('record_payment_and_verify', {
     p_schedule_id: input.scheduleId,
     p_payment_method: input.paymentMethod,
     p_idempotency_key: input.idempotencyKey,
     p_proof_path: input.proofPath ?? null,
     p_notes: input.notes?.trim() || null,
+    p_amount: input.amount ? Math.trunc(input.amount) : null,
   });
 
   if (error) throw new Error(error.message);
-  return data as { payment_id: string; amount_paid: number; idempotent_hit: boolean };
+  return data as {
+    payment_id: string;
+    amount_paid: number;
+    total_paid_so_far?: number;
+    remaining_due?: number;
+    is_fully_paid?: boolean;
+    idempotent_hit: boolean;
+  };
 }

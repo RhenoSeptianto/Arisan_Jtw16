@@ -110,6 +110,7 @@ export function ReportsPage() {
         cur.totalPaidRp += Number(s.total_due);
       } else {
         cur.unpaid += 1;
+        cur.totalPaidRp += Number(s.amount_paid ?? 0);
       }
       map.set(s.program_member_id, cur);
     }
@@ -439,7 +440,7 @@ export function ReportsPage() {
                     </td>
                     <td className="px-5 py-3 text-xs text-slate-500">{formatDateID(a.due_date)}</td>
                     <td className="px-5 py-3 text-right font-bold tabular-nums text-rose-600">
-                      {formatIDR(a.total_due)}
+                      {formatIDR(Math.max(0, Number(a.total_due) - Number(a.amount_paid ?? 0)))}
                     </td>
                   </tr>
                 ))}

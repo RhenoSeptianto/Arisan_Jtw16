@@ -3,7 +3,7 @@ export type ProgramType = 'ARISAN' | 'TABUNGAN' | 'ARISAN_TABUNGAN';
 export type ProgramStatus = 'DRAFT' | 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
 export type PayoutMethod = 'FULL_POT' | 'SPLIT_POT' | 'FIXED_PAYOUT';
 export type PaymentMethod = 'TRANSFER' | 'CASH';
-export type PaymentStatus = 'UNPAID' | 'PENDING' | 'VERIFIED' | 'REJECTED' | 'CANCELLED';
+export type PaymentStatus = 'UNPAID' | 'PARTIAL' | 'PENDING' | 'VERIFIED' | 'REJECTED' | 'CANCELLED';
 export type DrawStatus = 'DRAFT' | 'EXECUTED' | 'APPROVED' | 'CANCELLED';
 export type PayoutType = 'ARISAN_WIN' | 'SAVINGS_WITHDRAWAL' | 'TRIP_DISBURSEMENT';
 export type PayoutStatus = 'PENDING' | 'DISBURSED' | 'CANCELLED';
@@ -116,6 +116,7 @@ export interface ContributionSchedule {
   savings_due: number;
   consumption_due: number;
   total_due: number;
+  amount_paid: number;
   status: PaymentStatus;
   paid_at: string | null;
   created_at: string;

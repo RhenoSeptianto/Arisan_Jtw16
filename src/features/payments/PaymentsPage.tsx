@@ -12,7 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { Badge, Button, Card, CardContent, CardHeader, EmptyState, MoneyDisplay } from '@/components/ui';
+import { Badge, Button, Card, CardContent, CardHeader, EmptyState, MoneyDisplay, MoneyInput } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { fetchProgramBucketBalances } from '@/features/consumption/consumptionApi';
 import { fetchDrawPeriodSummaries } from '@/features/draw/drawApi';
@@ -21,6 +21,7 @@ import { fetchAppSettings } from '@/features/settings/settingsApi';
 import { formatDateID, formatIDR } from '@/lib/formatters';
 import { getReceiptSignedUrl, uploadReceiptToPrivateBucket } from '@/lib/imageCompressor';
 import { buildWhatsAppPaymentReport } from '@/lib/waFormatter';
+import type { PaymentMethod } from '@/types/database';
 import {
   fetchSchedulesByPeriod,
   fetchTreasurerSummary,
@@ -45,10 +46,12 @@ export function PaymentsPage() {
   const [selectedProgramId, setSelectedProgramId] = useState('');
   const [selectedPeriod, setSelectedPeriod] = useState(1);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'VERIFIED' | 'UNPAID'>('ALL');
-  const [tfModalTarget, setTfModalTarget] = useState<ScheduleWithMemberAndPayment | null>(null);
-  const [tfProofFile, setTfProofFile] = useState<File | null>(null);
-  const [tfNotes, setTfNotes] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'VERIFIED' | 'PARTIAL' | 'UNPAID'>('ALL');
+  const [payModalTarget, setPayModalTarget] = useState<ScheduleWithMemberAndPayment | null>(null);
+  const [payMethod, setPayMethod] = useState<PaymentMethod>('TRANSFER');
+  const [payAmount, setPayAmount] = useState<number>(0);
+  const [payProofFile, setPayProofFile] = useState<File | null>(null);
+  const [payNotes, setPayNotes] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
@@ -88,14 +91,20 @@ export function PaymentsPage() {
   });
 
   const verifyCashMutation = useMutation({
-    mutationFn: (schedule: ScheduleWithMemberAndPayment) =>
-      recordPaymentAndVerifyRpc({
+    mutationFn: (schedule: ScheduleWithMemberAndPayment) => {
+      const remaining = Math.max(0, Number(schedule.total_due) - Number(schedule.amount_paid ?? 0));
+      return recordPaymentAndVerifyRpc({
         scheduleId: schedule.id,
         paymentMethod: 'CASH',
+        amount: remaining,
         idempotencyKey: `cash-${schedule.id}-${Date.now()}`,
-        notes: 'Pembayaran tunai diterima langsung Bendahara',
-      }),
-    onSuccess: (_res, schedule) => {
+        notes:
+          Number(schedule.amount_paid ?? 0) > 0
+            ? 'Pelunasan sisa cicilan tunai diterima Bendahara'
+            : 'Pembayaran tunai lunas diterima langsung Bendahara',
+      });
+    },
+    onSuccess: (res, schedule) => {
       void queryClient.invalidateQueries({ queryKey: ['schedules', selectedProgramId] });
       void queryClient.invalidateQueries({ queryKey: ['all_schedules', selectedProgramId] });
       void queryClient.invalidateQueries({ queryKey: ['draw_periods', selectedProgramId] });
@@ -106,7 +115,7 @@ export function PaymentsPage() {
       void queryClient.invalidateQueries({ queryKey: ['member_savings_history', selectedProgramId] });
       setFeedback({
         type: 'ok',
-        text: `Pembayaran CASH ${schedule.program_members?.slot_label ?? ''} (${formatIDR(schedule.total_due)}) berhasil diverifikasi dan otomatis masuk ke 3 kantong kas.`,
+        text: `Pelunasan CASH ${schedule.program_members?.slot_label ?? ''} (${formatIDR(res.amount_paid)}) berhasil dicatat!`,
       });
     },
     onError: (err) => {
@@ -117,25 +126,41 @@ export function PaymentsPage() {
     },
   });
 
-  const verifyTransferMutation = useMutation({
+  const recordPaymentMutation = useMutation({
     mutationFn: async () => {
-      if (!tfModalTarget) throw new Error('Tagihan tidak ditemukan.');
+      if (!payModalTarget) throw new Error('Tagihan tidak ditemukan.');
+      const alreadyPaid = Number(payModalTarget.amount_paid ?? 0);
+      const remaining = Math.max(0, Number(payModalTarget.total_due) - alreadyPaid);
+      if (payAmount <= 0) throw new Error('Nominal pembayaran harus lebih dari Rp0.');
+      if (payAmount > remaining) {
+        throw new Error(`Nominal tidak boleh melebihi sisa tagihan (${formatIDR(remaining)}).`);
+      }
+
       let proofPath: string | null = null;
-      if (tfProofFile) {
+      if (payProofFile) {
         proofPath = await uploadReceiptToPrivateBucket(
           `payments/${selectedProgramId}/p${selectedPeriod}`,
-          tfProofFile,
+          payProofFile,
         );
       }
+
+      const isPartialNow = alreadyPaid + payAmount < Number(payModalTarget.total_due);
+      const defaultNote = isPartialNow
+        ? `Cicilan ${payMethod === 'TRANSFER' ? 'TF' : 'Cash'} (${formatIDR(payAmount)})`
+        : payMethod === 'TRANSFER'
+          ? 'Transfer diverifikasi dari bukti WA Grup'
+          : 'Pembayaran tunai diterima Bendahara';
+
       return recordPaymentAndVerifyRpc({
-        scheduleId: tfModalTarget.id,
-        paymentMethod: 'TRANSFER',
-        idempotencyKey: `tf-${tfModalTarget.id}-${Date.now()}`,
+        scheduleId: payModalTarget.id,
+        paymentMethod: payMethod,
+        amount: payAmount,
+        idempotencyKey: `pay-${payModalTarget.id}-${Date.now()}`,
         proofPath,
-        notes: tfNotes || 'Transfer diverifikasi dari bukti WA Grup',
+        notes: payNotes.trim() || defaultNote,
       });
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: ['schedules', selectedProgramId] });
       void queryClient.invalidateQueries({ queryKey: ['all_schedules', selectedProgramId] });
       void queryClient.invalidateQueries({ queryKey: ['draw_periods', selectedProgramId] });
@@ -144,26 +169,37 @@ export function PaymentsPage() {
       void queryClient.invalidateQueries({ queryKey: ['savings_reconciliation', selectedProgramId] });
       void queryClient.invalidateQueries({ queryKey: ['financial_ledger', selectedProgramId] });
       void queryClient.invalidateQueries({ queryKey: ['member_savings_history', selectedProgramId] });
-      setFeedback({
-        type: 'ok',
-        text: `Transfer ${tfModalTarget?.program_members?.slot_label ?? ''} berhasil diverifikasi.`,
-      });
-      setTfModalTarget(null);
-      setTfProofFile(null);
-      setTfNotes('');
+      const label = payModalTarget?.program_members?.slot_label ?? '';
+      const msg = res.is_fully_paid
+        ? `Pembayaran ${label} sebesar ${formatIDR(res.amount_paid)} berhasil — LUNAS 100%!`
+        : `Cicilan ${label} sebesar ${formatIDR(res.amount_paid)} tercatat! Sisa tagihan: ${formatIDR(res.remaining_due ?? 0)}.`;
+      setFeedback({ type: 'ok', text: msg });
+      setPayModalTarget(null);
+      setPayProofFile(null);
+      setPayNotes('');
     },
     onError: (err) => {
       setFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Gagal memverifikasi transfer.',
+        text: err instanceof Error ? err.message : 'Gagal mencatat pembayaran.',
       });
     },
   });
+
+  function openPaymentModal(schedule: ScheduleWithMemberAndPayment, defaultMethod: PaymentMethod) {
+    const remaining = Math.max(0, Number(schedule.total_due) - Number(schedule.amount_paid ?? 0));
+    setPayModalTarget(schedule);
+    setPayMethod(defaultMethod);
+    setPayAmount(remaining);
+    setPayProofFile(null);
+    setPayNotes('');
+  }
 
   const filteredSchedules = useMemo(() => {
     const kw = search.trim().toLowerCase();
     return schedules.filter((s) => {
       if (statusFilter === 'VERIFIED' && s.status !== 'VERIFIED') return false;
+      if (statusFilter === 'PARTIAL' && s.status !== 'PARTIAL') return false;
       if (statusFilter === 'UNPAID' && s.status === 'VERIFIED') return false;
       if (!kw) return true;
       return (s.program_members?.slot_label ?? '').toLowerCase().includes(kw);
@@ -171,11 +207,13 @@ export function PaymentsPage() {
   }, [schedules, search, statusFilter]);
 
   const paidCount = useMemo(() => schedules.filter((s) => s.status === 'VERIFIED').length, [schedules]);
+  const partialCount = useMemo(() => schedules.filter((s) => s.status === 'PARTIAL').length, [schedules]);
   const totalCollectedPeriod = useMemo(
     () =>
-      schedules
-        .filter((s) => s.status === 'VERIFIED')
-        .reduce((sum, s) => sum + Number(s.total_due), 0),
+      schedules.reduce((sum, s) => {
+        const paid = s.status === 'VERIFIED' ? Number(s.total_due) : Number(s.amount_paid ?? 0);
+        return sum + paid;
+      }, 0),
     [schedules],
   );
 
@@ -196,7 +234,15 @@ export function PaymentsPage() {
         .map((s) => s.program_members?.slot_label ?? '—'),
       unpaidMembers: schedules
         .filter((s) => s.status !== 'VERIFIED')
-        .map((s) => s.program_members?.slot_label ?? '—'),
+        .map((s) => {
+          const label = s.program_members?.slot_label ?? '—';
+          const paid = Number(s.amount_paid ?? 0);
+          if (paid > 0) {
+            const sisa = Math.max(0, Number(s.total_due) - paid);
+            return `${label} (Cicil ${formatIDR(paid)}, sisa ${formatIDR(sisa)})`;
+          }
+          return label;
+        }),
       totalCollected: totalCollectedPeriod,
       savingsBalance: savingsBal,
       consumptionBalance: consumptionBal,
@@ -222,9 +268,9 @@ export function PaymentsPage() {
     }
   }
 
-  function handleTfSubmit(e: FormEvent) {
+  function handlePayModalSubmit(e: FormEvent) {
     e.preventDefault();
-    verifyTransferMutation.mutate();
+    recordPaymentMutation.mutate();
   }
 
   return (
@@ -416,15 +462,21 @@ export function PaymentsPage() {
               className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3.5 text-sm outline-none focus:border-navy-600"
             />
           </div>
-          <div className="flex gap-1.5">
-            {(['ALL', 'UNPAID', 'VERIFIED'] as const).map((tab) => (
+          <div className="flex flex-wrap gap-1.5">
+            {(['ALL', 'UNPAID', 'PARTIAL', 'VERIFIED'] as const).map((tab) => (
               <Button
                 key={tab}
                 size="sm"
                 variant={statusFilter === tab ? 'primary' : 'secondary'}
                 onClick={() => setStatusFilter(tab)}
               >
-                {tab === 'ALL' ? 'Semua' : tab === 'UNPAID' ? 'Belum Lunas' : 'Lunas'}
+                {tab === 'ALL'
+                  ? 'Semua'
+                  : tab === 'UNPAID'
+                    ? 'Belum Lunas'
+                    : tab === 'PARTIAL'
+                      ? `Cicilan (${partialCount})`
+                      : 'Lunas'}
               </Button>
             ))}
           </div>
@@ -444,8 +496,18 @@ export function PaymentsPage() {
           ) : (
             <div className="divide-y divide-slate-100">
               {filteredSchedules.map((schedule) => {
-                const verifiedPayment = schedule.payments.find((p) => p.status === 'VERIFIED');
+                const verifiedPayments = schedule.payments.filter((p) => p.status === 'VERIFIED');
+                const latestPayment = verifiedPayments[verifiedPayments.length - 1];
                 const isPaid = schedule.status === 'VERIFIED';
+                const isPartial = schedule.status === 'PARTIAL';
+                const paidSoFar = isPaid
+                  ? Number(schedule.total_due)
+                  : Number(schedule.amount_paid ?? 0);
+                const remaining = Math.max(0, Number(schedule.total_due) - paidSoFar);
+                const paidPct =
+                  Number(schedule.total_due) > 0
+                    ? Math.min(100, Math.round((paidSoFar / Number(schedule.total_due)) * 100))
+                    : 0;
 
                 return (
                   <div
@@ -457,7 +519,9 @@ export function PaymentsPage() {
                         className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums ${
                           isPaid
                             ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-slate-100 text-navy-800'
+                            : isPartial
+                              ? 'bg-blue-50 text-blue-700'
+                              : 'bg-slate-100 text-navy-800'
                         }`}
                       >
                         #{schedule.program_members?.slot_number}
@@ -469,16 +533,16 @@ export function PaymentsPage() {
                           </p>
                           {/* Badge rata kanan lurus di Smartphone */}
                           <div className="flex shrink-0 items-center gap-1.5 sm:hidden">
-                            <Badge variant={isPaid ? 'emerald' : 'amber'}>
-                              {isPaid ? 'LUNAS' : 'BELUM'}
+                            <Badge variant={isPaid ? 'emerald' : isPartial ? 'navy' : 'amber'}>
+                              {isPaid ? 'LUNAS' : isPartial ? 'CICILAN' : 'BELUM'}
                             </Badge>
-                            {verifiedPayment ? (
+                            {isPaid && latestPayment ? (
                               <Badge
                                 variant={
-                                  verifiedPayment.payment_method === 'CASH' ? 'neutral' : 'navy'
+                                  latestPayment.payment_method === 'CASH' ? 'neutral' : 'navy'
                                 }
                               >
-                                {verifiedPayment.payment_method}
+                                {latestPayment.payment_method}
                               </Badge>
                             ) : null}
                           </div>
@@ -492,13 +556,37 @@ export function PaymentsPage() {
                             {formatIDR(schedule.consumption_due)})
                           </span>
                         </p>
-                        {verifiedPayment ? (
-                          <p className="mt-0.5 text-[11px] text-emerald-700">
-                            Diverifikasi oleh {verifiedPayment.verifier?.full_name ?? 'Bendahara'} ·{' '}
-                            {verifiedPayment.verified_at
-                              ? formatDateID(verifiedPayment.verified_at)
-                              : ''}
-                          </p>
+
+                        {/* Progress bar cicilan jika status PARTIAL */}
+                        {isPartial ? (
+                          <div className="mt-2 max-w-sm space-y-1">
+                            <div className="flex justify-between text-[11px] font-semibold">
+                              <span className="text-navy-700">
+                                Terbayar {formatIDR(paidSoFar)} ({paidPct}%)
+                              </span>
+                              <span className="text-amber-700">Sisa {formatIDR(remaining)}</span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                              <div
+                                className="h-full rounded-full bg-navy-600 transition-all"
+                                style={{ width: `${paidPct}%` }}
+                              />
+                            </div>
+                          </div>
+                        ) : null}
+
+                        {verifiedPayments.length > 0 ? (
+                          <div className="mt-1 space-y-0.5">
+                            {verifiedPayments.map((vp, idx) => (
+                              <p key={vp.id} className="text-[11px] text-emerald-700">
+                                {verifiedPayments.length > 1 || isPartial
+                                  ? `Cicilan #${idx + 1}: ${formatIDR(vp.amount_paid)} (${vp.payment_method}) · `
+                                  : ''}
+                                Oleh {vp.verifier?.full_name ?? 'Bendahara'} ·{' '}
+                                {vp.verified_at ? formatDateID(vp.verified_at) : ''}
+                              </p>
+                            ))}
+                          </div>
                         ) : (
                           <p className="mt-0.5 text-[11px] text-slate-400">
                             Jatuh tempo: {formatDateID(schedule.due_date)}
@@ -510,24 +598,24 @@ export function PaymentsPage() {
                     {/* Kolom Status & Tombol Aksi sejajar lurus di kanan pada Desktop */}
                     <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                       <div className="hidden items-center gap-1.5 sm:flex">
-                        {verifiedPayment ? (
+                        {isPaid && latestPayment ? (
                           <Badge
-                            variant={verifiedPayment.payment_method === 'CASH' ? 'neutral' : 'navy'}
+                            variant={latestPayment.payment_method === 'CASH' ? 'neutral' : 'navy'}
                           >
-                            {verifiedPayment.payment_method}
+                            {latestPayment.payment_method}
                           </Badge>
                         ) : null}
-                        <Badge variant={isPaid ? 'emerald' : 'amber'}>
-                          {isPaid ? 'LUNAS' : 'BELUM LUNAS'}
+                        <Badge variant={isPaid ? 'emerald' : isPartial ? 'navy' : 'amber'}>
+                          {isPaid ? 'LUNAS' : isPartial ? 'CICILAN' : 'BELUM LUNAS'}
                         </Badge>
                       </div>
 
-                      {verifiedPayment?.proof_path ? (
+                      {latestPayment?.proof_path ? (
                         <Button
                           size="sm"
                           variant="secondary"
                           leftIcon={<ExternalLink className="h-3.5 w-3.5" />}
-                          onClick={() => void openProof(verifiedPayment.proof_path!)}
+                          onClick={() => void openProof(latestPayment.proof_path!)}
                         >
                           Bukti TF
                         </Button>
@@ -540,13 +628,9 @@ export function PaymentsPage() {
                             variant="primary"
                             className="flex-1 sm:flex-none"
                             leftIcon={<Upload className="h-3.5 w-3.5" />}
-                            onClick={() => {
-                              setTfModalTarget(schedule);
-                              setTfProofFile(null);
-                              setTfNotes('');
-                            }}
+                            onClick={() => openPaymentModal(schedule, 'TRANSFER')}
                           >
-                            Verifikasi TF
+                            {isPartial ? 'Cicil / Lunasi' : 'Bayar / Cicil'}
                           </Button>
                           <Button
                             size="sm"
@@ -559,7 +643,7 @@ export function PaymentsPage() {
                             }
                             onClick={() => verifyCashMutation.mutate(schedule)}
                           >
-                            Terima Cash
+                            {isPartial ? `Lunas Cash` : 'Lunas Cash'}
                           </Button>
                         </div>
                       ) : null}
@@ -572,56 +656,135 @@ export function PaymentsPage() {
         </CardContent>
       </Card>
 
-      {/* Modal Verifikasi Transfer */}
-      {tfModalTarget ? (
+      {/* Modal Catat Pembayaran / Cicilan (Transfer atau Cash) */}
+      {payModalTarget ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/50 p-4 backdrop-blur-sm">
           <Card className="w-full max-w-md shadow-2xl">
             <CardHeader>
               <div>
-                <h3 className="text-base font-bold text-navy-950">Verifikasi Transfer</h3>
+                <h3 className="text-base font-bold text-navy-950">Catat Pembayaran / Cicilan</h3>
                 <p className="text-xs text-slate-500">
-                  {tfModalTarget.program_members?.slot_label} · {formatIDR(tfModalTarget.total_due)}
+                  {payModalTarget.program_members?.slot_label} · Sisa:{' '}
+                  <strong>
+                    {formatIDR(
+                      Math.max(
+                        0,
+                        Number(payModalTarget.total_due) - Number(payModalTarget.amount_paid ?? 0),
+                      ),
+                    )}
+                  </strong>
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setTfModalTarget(null)}
+                onClick={() => setPayModalTarget(null)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
               >
                 <X className="h-4 w-4" />
               </button>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleTfSubmit} className="space-y-4">
+              <form onSubmit={handlePayModalSubmit} className="space-y-4">
+                {/* Pilih Metode Bayar */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPayMethod('TRANSFER')}
+                    className={`rounded-xl border py-2 text-xs font-bold transition ${
+                      payMethod === 'TRANSFER'
+                        ? 'border-navy-600 bg-navy-50 text-navy-900'
+                        : 'border-slate-200 text-slate-500'
+                    }`}
+                  >
+                    Transfer (WA)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPayMethod('CASH')}
+                    className={`rounded-xl border py-2 text-xs font-bold transition ${
+                      payMethod === 'CASH'
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                        : 'border-slate-200 text-slate-500'
+                    }`}
+                  >
+                    Tunai (Cash)
+                  </button>
+                </div>
+
+                {/* Nominal Cicilan / Pelunasan + Preset Cepat */}
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Lampiran Bukti Transfer dari WA (Opsional, otomatis dikompresi)
+                    Nominal Dibayar Sekarang (Bisa Cicil)
                   </label>
-                  <input
-                    type="file"
-                    accept="image/*,application/pdf"
-                    onChange={(e) => setTfProofFile(e.target.files?.[0] ?? null)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                  <MoneyInput
+                    value={payAmount}
+                    onChange={setPayAmount}
+                    placeholder="Contoh: 80.000"
+                    required
                   />
+                  {(() => {
+                    const remaining = Math.max(
+                      0,
+                      Number(payModalTarget.total_due) - Number(payModalTarget.amount_paid ?? 0),
+                    );
+                    const presets = [50_000, 80_000, 100_000].filter((n) => n < remaining);
+                    return (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {presets.map((amt) => (
+                          <button
+                            key={amt}
+                            type="button"
+                            onClick={() => setPayAmount(amt)}
+                            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-navy-800 hover:bg-slate-100"
+                          >
+                            Cicil {formatIDR(amt)}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setPayAmount(remaining)}
+                          className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100"
+                        >
+                          Lunasi ({formatIDR(remaining)})
+                        </button>
+                      </div>
+                    );
+                  })()}
                 </div>
+
+                {payMethod === 'TRANSFER' ? (
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Lampiran Bukti Transfer dari WA (Opsional)
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf"
+                      onChange={(e) => setPayProofFile(e.target.files?.[0] ?? null)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                    />
+                  </div>
+                ) : null}
+
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Catatan Bendahara (Opsional)
                   </label>
                   <input
                     type="text"
-                    value={tfNotes}
-                    onChange={(e) => setTfNotes(e.target.value)}
-                    placeholder="Misal: TF BCA a.n. Budi masuk tgl 25"
+                    value={payNotes}
+                    onChange={(e) => setPayNotes(e.target.value)}
+                    placeholder="Misal: Cicilan pertama 80rb via BCA"
                     className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-navy-600"
                   />
                 </div>
+
                 <div className="flex justify-end gap-2 pt-2">
-                  <Button type="button" variant="secondary" onClick={() => setTfModalTarget(null)}>
+                  <Button type="button" variant="secondary" onClick={() => setPayModalTarget(null)}>
                     Batal
                   </Button>
-                  <Button type="submit" variant="primary" isLoading={verifyTransferMutation.isPending}>
-                    Konfirmasi Lunas (TF)
+                  <Button type="submit" variant="primary" isLoading={recordPaymentMutation.isPending}>
+                    Simpan Pembayaran
                   </Button>
                 </div>
               </form>
