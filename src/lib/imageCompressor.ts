@@ -55,9 +55,12 @@ export async function uploadReceiptToPrivateBucket(
   file: File,
 ): Promise<string> {
   const prepared = await compressReceiptFile(file);
-  const ext = prepared.name.split('.').pop() || 'jpg';
+  const rawExt = (prepared.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const allowedExts = new Set(['jpg', 'jpeg', 'png', 'webp', 'pdf']);
+  const ext = allowedExts.has(rawExt) ? rawExt : prepared.type === 'application/pdf' ? 'pdf' : 'jpg';
+  const safeFolder = folder.replace(/[^a-zA-Z0-9/_-]/g, '');
   const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const path = `${folder}/${fileName}`;
+  const path = `${safeFolder}/${fileName}`;
 
   const { error } = await supabase.storage.from('receipts').upload(path, prepared, {
     contentType: prepared.type,

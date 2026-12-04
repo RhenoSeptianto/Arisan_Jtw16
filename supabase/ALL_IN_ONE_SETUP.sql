@@ -2254,7 +2254,16 @@ UPDATE public.contribution_schedules
 SET amount_paid = total_due
 WHERE status = 'VERIFIED' AND amount_paid = 0;
 
--- 3. Perbarui RPC record_payment_and_verify untuk mendukung bayar lunas maupun cicilan (p_amount)
+-- 3. Hapus overload 5-parameter lama agar tidak bentrok (ambiguous function) di PostgREST
+DROP FUNCTION IF EXISTS public.record_payment_and_verify(
+  UUID,
+  public.payment_method,
+  TEXT,
+  TEXT,
+  TEXT
+);
+
+-- 4. Perbarui RPC record_payment_and_verify untuk mendukung bayar lunas maupun cicilan (p_amount)
 CREATE OR REPLACE FUNCTION public.record_payment_and_verify(
   p_schedule_id UUID,
   p_payment_method public.payment_method,
@@ -2459,6 +2468,23 @@ BEGIN
   );
 END;
 $$;
+
+-- 5. Defense-in-Depth: cabut izin EXECUTE dari role anon pada seluruh RPC mutasi
+REVOKE EXECUTE ON FUNCTION public.generate_program_schedules(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.record_payment_and_verify(UUID, public.payment_method, TEXT, TEXT, TEXT, BIGINT) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.execute_arisan_draw(UUID, INT) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.cancel_draw_round(UUID, TEXT) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.disburse_winner_payout(UUID, public.payment_method, TEXT, TEXT) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.record_consumption_expense(UUID, INT, DATE, BIGINT, TEXT, TEXT) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.disburse_savings(UUID, UUID, BIGINT, public.payout_type, public.payment_method, TEXT, TEXT) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.reverse_ledger_entry(UUID, TEXT) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.admin_create_user(TEXT, TEXT, public.app_role, TEXT, TEXT) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.admin_update_user(UUID, TEXT, public.app_role, BOOLEAN, TEXT) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.admin_reset_user_password(UUID, TEXT) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.record_manual_arisan_draw(UUID, INT, UUID[], TEXT) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.admin_reset_database(TEXT, TEXT) FROM anon;
+
+GRANT EXECUTE ON FUNCTION public.record_payment_and_verify(UUID, public.payment_method, TEXT, TEXT, TEXT, BIGINT) TO authenticated;
 
 
 -- ============================================================================
