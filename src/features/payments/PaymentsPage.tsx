@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  ArrowRight,
   Banknote,
   Building2,
   CheckCircle2,
@@ -12,6 +14,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { useToast } from '@/app/ToastContext';
 import { Badge, Button, Card, CardContent, CardHeader, EmptyState, MoneyDisplay, MoneyInput } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { fetchProgramBucketBalances } from '@/features/consumption/consumptionApi';
@@ -30,7 +33,8 @@ import {
 } from './paymentsApi';
 
 export function PaymentsPage() {
-  const { isStaff } = useAuth();
+  const { isAdmin, isStaff } = useAuth();
+  const { showSuccess, showError } = useToast();
   const queryClient = useQueryClient();
 
   const { data: appSettings } = useQuery({
@@ -113,16 +117,14 @@ export function PaymentsPage() {
       void queryClient.invalidateQueries({ queryKey: ['savings_reconciliation', selectedProgramId] });
       void queryClient.invalidateQueries({ queryKey: ['financial_ledger', selectedProgramId] });
       void queryClient.invalidateQueries({ queryKey: ['member_savings_history', selectedProgramId] });
-      setFeedback({
-        type: 'ok',
-        text: `Pelunasan CASH ${schedule.program_members?.slot_label ?? ''} (${formatIDR(res.amount_paid)}) berhasil dicatat!`,
-      });
+      const msg = `Pelunasan CASH ${schedule.program_members?.slot_label ?? ''} (${formatIDR(res.amount_paid)}) berhasil dicatat!`;
+      setFeedback({ type: 'ok', text: msg });
+      showSuccess(msg);
     },
     onError: (err) => {
-      setFeedback({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Gagal memverifikasi pembayaran cash.',
-      });
+      const msg = err instanceof Error ? err.message : 'Gagal memverifikasi pembayaran cash.';
+      setFeedback({ type: 'err', text: msg });
+      showError(msg);
     },
   });
 
@@ -174,15 +176,15 @@ export function PaymentsPage() {
         ? `Pembayaran ${label} sebesar ${formatIDR(res.amount_paid)} berhasil — LUNAS 100%!`
         : `Cicilan ${label} sebesar ${formatIDR(res.amount_paid)} tercatat! Sisa tagihan: ${formatIDR(res.remaining_due ?? 0)}.`;
       setFeedback({ type: 'ok', text: msg });
+      showSuccess(msg);
       setPayModalTarget(null);
       setPayProofFile(null);
       setPayNotes('');
     },
     onError: (err) => {
-      setFeedback({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Gagal mencatat pembayaran.',
-      });
+      const msg = err instanceof Error ? err.message : 'Gagal mencatat pembayaran.';
+      setFeedback({ type: 'err', text: msg });
+      showError(msg);
     },
   });
 
@@ -250,12 +252,13 @@ export function PaymentsPage() {
 
     try {
       await navigator.clipboard.writeText(text);
-      setFeedback({
-        type: 'ok',
-        text: 'Ringkasan laporan WhatsApp berhasil disalin! Tinggal paste ke grup WA JTW 16 Family.',
-      });
+      const msg = 'Ringkasan laporan WhatsApp berhasil disalin! Tinggal paste ke grup WA JTW 16 Family.';
+      setFeedback({ type: 'ok', text: msg });
+      showSuccess(msg);
     } catch {
-      setFeedback({ type: 'err', text: 'Browser menolak akses clipboard.' });
+      const msg = 'Browser menolak akses clipboard.';
+      setFeedback({ type: 'err', text: msg });
+      showError(msg);
     }
   }
 
@@ -491,6 +494,15 @@ export function PaymentsPage() {
                 icon={<CreditCard className="h-6 w-6" />}
                 title="Tidak ada tagihan"
                 description="Pastikan jadwal tagihan sudah dibuat di menu Atur Arisan."
+                action={
+                  isAdmin ? (
+                    <Link to="/programs">
+                      <Button variant="primary" leftIcon={<ArrowRight className="h-4 w-4" />}>
+                        Buka Atur Arisan
+                      </Button>
+                    </Link>
+                  ) : undefined
+                }
               />
             </div>
           ) : (

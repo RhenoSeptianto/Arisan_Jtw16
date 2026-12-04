@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   ArrowDownCircle,
+  ArrowRight,
   CheckCircle2,
   History,
   PiggyBank,
@@ -23,7 +25,7 @@ import {
 } from './savingsApi';
 
 export function SavingsPage() {
-  const { isStaff } = useAuth();
+  const { isAdmin, isStaff } = useAuth();
   const queryClient = useQueryClient();
 
   const { data: programs = [] } = useQuery({
@@ -262,6 +264,15 @@ export function SavingsPage() {
                 icon={<PiggyBank className="h-6 w-6" />}
                 title="Belum ada akun tabungan"
                 description="Klik 'Buat Jadwal Tagihan' di menu Atur Arisan untuk membuat buku tabungan bagi seluruh peserta."
+                action={
+                  isAdmin ? (
+                    <Link to="/programs">
+                      <Button variant="primary" leftIcon={<ArrowRight className="h-4 w-4" />}>
+                        Buka Atur Arisan
+                      </Button>
+                    </Link>
+                  ) : undefined
+                }
               />
             </div>
           ) : (

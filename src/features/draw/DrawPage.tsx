@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  ArrowRight,
   Award,
   Check,
   CheckCircle2,
+  Copy,
   Dices,
   Hand,
   Lock,
@@ -14,10 +17,12 @@ import {
   Sparkles,
   Wallet,
 } from 'lucide-react';
+import { useToast } from '@/app/ToastContext';
 import { Badge, Button, Card, CardContent, CardHeader, EmptyState, MoneyDisplay } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { fetchProgramMembers, fetchPrograms } from '@/features/programs/programsApi';
 import { cn, formatDateID, formatIDR } from '@/lib/formatters';
+import { buildWhatsAppWinnerReport } from '@/lib/waFormatter';
 import type { PaymentMethod } from '@/types/database';
 import {
   cancelDrawRoundRpc,
@@ -33,6 +38,7 @@ type DrawMode = 'ROULETTE' | 'MANUAL';
 
 export function DrawPage() {
   const { isAdmin, isStaff } = useAuth();
+  const { showSuccess, showError } = useToast();
   const queryClient = useQueryClient();
 
   const { data: programs = [] } = useQuery({
@@ -155,17 +161,15 @@ export function DrawPage() {
       void queryClient.invalidateQueries({ queryKey: ['program_members', selectedProgramId] });
       void queryClient.invalidateQueries({ queryKey: ['draw_periods', selectedProgramId] });
       const winnerNames = res.winners.map((w) => w.label).join(' & ');
-      setFeedback({
-        type: 'ok',
-        text: `Selamat! Hasil Roda Undian ${res.period_label}: ${winnerNames}.`,
-      });
+      const msg = `Selamat! Hasil Roda Undian ${res.period_label}: ${winnerNames}.`;
+      setFeedback({ type: 'ok', text: msg });
+      showSuccess(msg);
     },
     onError: (err) => {
       setIsSpinning(false);
-      setFeedback({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Gagal menjalankan roda undian.',
-      });
+      const msg = err instanceof Error ? err.message : 'Gagal menjalankan roda undian.';
+      setFeedback({ type: 'err', text: msg });
+      showError(msg);
     },
   });
 
@@ -184,16 +188,14 @@ export function DrawPage() {
       setManualSelectedIds([]);
       setManualNotes('');
       const winnerNames = res.winners.map((w) => w.label).join(' & ');
-      setFeedback({
-        type: 'ok',
-        text: `Pemenang kocok manual ${res.period_label} berhasil disahkan: ${winnerNames}!`,
-      });
+      const msg = `Pemenang kocok manual ${res.period_label} berhasil disahkan: ${winnerNames}!`;
+      setFeedback({ type: 'ok', text: msg });
+      showSuccess(msg);
     },
     onError: (err) => {
-      setFeedback({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Gagal mengesahkan pemenang manual.',
-      });
+      const msg = err instanceof Error ? err.message : 'Gagal mengesahkan pemenang manual.';
+      setFeedback({ type: 'err', text: msg });
+      showError(msg);
     },
   });
 
@@ -209,16 +211,14 @@ export function DrawPage() {
       void queryClient.invalidateQueries({ queryKey: ['savings_reconciliation', selectedProgramId] });
       void queryClient.invalidateQueries({ queryKey: ['financial_ledger', selectedProgramId] });
       void queryClient.invalidateQueries({ queryKey: ['member_savings_history', selectedProgramId] });
-      setFeedback({
-        type: 'ok',
-        text: `Pencairan berhasil! Terima bersih ${formatIDR(res.net_amount)} & potongan ${formatIDR(res.savings_deduction_credited)} langsung masuk ke saldo tabungan pribadi pemenang.`,
-      });
+      const msg = `Pencairan berhasil! Terima bersih ${formatIDR(res.net_amount)} & potongan ${formatIDR(res.savings_deduction_credited)} langsung masuk saldo tabungan pemenang.`;
+      setFeedback({ type: 'ok', text: msg });
+      showSuccess(msg);
     },
     onError: (err) => {
-      setFeedback({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Gagal memproses pencairan.',
-      });
+      const msg = err instanceof Error ? err.message : 'Gagal memproses pencairan.';
+      setFeedback({ type: 'err', text: msg });
+      showError(msg);
     },
   });
 
@@ -329,6 +329,15 @@ export function DrawPage() {
           icon={<Dices className="h-6 w-6" />}
           title="Jadwal Pertemuan Belum Dibuat"
           description="Admin perlu menekan 'Buat Jadwal Tagihan' di halaman Atur Arisan terlebih dahulu."
+          action={
+            isAdmin ? (
+              <Link to="/programs">
+                <Button variant="primary" leftIcon={<ArrowRight className="h-4 w-4" />}>
+                  Buka Atur Arisan
+                </Button>
+              </Link>
+            ) : undefined
+          }
         />
       ) : (
         <div className="grid gap-6 lg:grid-cols-12">
@@ -395,11 +404,38 @@ export function DrawPage() {
                         Pemenang Resmi {activeRoundForSelectedPeriod.period_label}
                       </h4>
                     </div>
-                    <Badge variant="emerald">
-                      {activeRoundForSelectedPeriod.random_seed_hash?.startsWith('MANUAL')
-                        ? 'KOCOK MANUAL'
-                        : 'RODA UNDIAN'}
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="emerald">
+                        {activeRoundForSelectedPeriod.random_seed_hash?.startsWith('MANUAL')
+                          ? 'KOCOK MANUAL'
+                          : 'RODA UNDIAN'}
+                      </Badge>
+                      <Button
+                        size="sm"
+                        variant="emerald"
+                        leftIcon={<Copy className="h-3.5 w-3.5" />}
+                        onClick={() => {
+                          const text = buildWhatsAppWinnerReport({
+                            programName: activeProgram?.name ?? 'Arisan JTW 16 Family',
+                            periodLabel: activeRoundForSelectedPeriod.period_label,
+                            modeLabel: activeRoundForSelectedPeriod.random_seed_hash?.startsWith('MANUAL')
+                              ? 'Kocok Fisik (Manual)'
+                              : 'Roda Undian Otomatis',
+                            winners: activeRoundForSelectedPeriod.draw_winners.map((w) => ({
+                              order: w.win_order,
+                              name: w.program_members?.slot_label ?? '—',
+                              gross: w.gross_amount,
+                              deduction: w.savings_deduction,
+                              net: w.net_payout_amount,
+                            })),
+                          });
+                          void navigator.clipboard.writeText(text);
+                          showSuccess('Pengumuman pemenang berhasil disalin! Tinggal paste ke grup WA.');
+                        }}
+                      >
+                        Salin WA Pemenang
+                      </Button>
+                    </div>
                   </div>
 
                   {isStaff ? (

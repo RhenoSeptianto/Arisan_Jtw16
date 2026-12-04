@@ -45,3 +45,38 @@ export function buildWhatsAppPaymentReport(input: WaPaymentSummaryInput): string
     `_Mohon pelunasan paling lambat hari-H sebelum pengocokan. Terima kasih!_`,
   ].join('\n');
 }
+
+export interface WaWinnerAnnouncementInput {
+  programName: string;
+  periodLabel: string;
+  modeLabel: string;
+  winners: Array<{
+    order: number;
+    name: string;
+    gross: number;
+    deduction: number;
+    net: number;
+  }>;
+}
+
+/**
+ * Menghasilkan teks pengumuman pemenang arisan yang rapi untuk dibagikan ke grup WA JTW 16 Family.
+ */
+export function buildWhatsAppWinnerReport(input: WaWinnerAnnouncementInput): string {
+  const winnerLines = input.winners.map(
+    (w) =>
+      `${w.order}. *${w.name}*\n   • Hak Bruto: ${formatIDR(w.gross)}\n   • Potong Tabungan Jalan-Jalan: -${formatIDR(w.deduction)}\n   • *Terima Bersih: ${formatIDR(w.net)}*`,
+  );
+
+  return [
+    `🎉 *PENGUMUMAN PEMENANG ARISAN JTW 16 FAMILY* 🎉`,
+    `Program: ${input.programName}`,
+    `Pertemuan: *${input.periodLabel}*`,
+    `Metode: ${input.modeLabel}`,
+    ``,
+    `*Selamat kepada pemenang:*`,
+    ...winnerLines,
+    ``,
+    `_Potongan tabungan otomatis masuk ke saldo Tabungan Jalan-Jalan masing-masing pemenang. Selamat ya!_ 🙌`,
+  ].join('\n');
+}
